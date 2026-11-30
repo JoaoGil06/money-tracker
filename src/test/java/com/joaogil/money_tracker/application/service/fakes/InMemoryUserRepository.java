@@ -24,4 +24,7 @@ public class InMemoryUserRepository implements UserRepository {
     @Override public Optional<User> findByEmail(Email email) {
         return store.values().stream().filter(u -> u.email().equals(email)).findFirst();
     }
+    @Override public Optional<User> findById(UserId id) {
+        return Optional.ofNullable(store.get(id));
+    }
 }

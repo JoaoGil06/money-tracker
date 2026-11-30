@@ -4,6 +4,7 @@ import com.joaogil.money_tracker.application.port.in.auth.LoginResult;
 import com.joaogil.money_tracker.application.port.in.auth.LoginUser;
 import com.joaogil.money_tracker.application.port.in.auth.RegisterUser;
 import com.joaogil.money_tracker.application.port.in.auth.RegisteredUserResult;
+import com.joaogil.money_tracker.config.JwtConfig;
 import com.joaogil.money_tracker.config.SecurityConfig;
 import com.joaogil.money_tracker.domain.exception.ConflictException;
 import com.joaogil.money_tracker.domain.exception.InvalidCredentialsException;
@@ -25,13 +26,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AuthController.class)
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, JwtConfig.class})
 class AuthControllerTest {
 
     @Autowired MockMvc mvc;
     @MockitoBean RegisterUser registerUser;
     @MockitoBean
     LoginUser loginUser;
+
 
     private static final String VALID = """
             {"name":"João","email":"joao@example.com","password":"s3cret-pass"}""";
