@@ -23,6 +23,7 @@ public class AuthController {
     private final RegisterUser registerUser;
     private final LoginUser loginUser;
 
+    // Injetar os services
     AuthController(RegisterUser registerUser, LoginUser loginUser) {
         this.registerUser = registerUser;
         this.loginUser = loginUser;
@@ -31,6 +32,7 @@ public class AuthController {
     @PostMapping("/register")
     ResponseEntity<RegisterUserResponseDto> register(@Valid @RequestBody RegisterUserRequestDto request) {
         RegisterUserCommand command = new RegisterUserCommand(request.name(), request.email(), request.password());
+        // Executar o service
         var result = registerUser.register(command);
 
         RegisterUserResponseDto responseDTO = new RegisterUserResponseDto(result.id(), result.name(), result.email(), result.createdAt());
@@ -42,6 +44,7 @@ public class AuthController {
     @PostMapping("/login")
     LoginResponseDto login(@Valid @RequestBody LoginRequestDto request) {
         LoginUserCommand command = new LoginUserCommand(request.email(), request.password());
+        // Executar o service
         var result = loginUser.login(command);
 
 

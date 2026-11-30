@@ -6,10 +6,12 @@ import com.joaogil.money_tracker.domain.exception.ConflictException;
 import com.joaogil.money_tracker.domain.model.Category;
 import com.joaogil.money_tracker.domain.model.User;
 import com.joaogil.money_tracker.domain.vo.Email;
+import com.joaogil.money_tracker.domain.vo.UserId;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -29,6 +31,8 @@ class UserPersistenceAdapterTest {
     CategoryPersistenceAdapter categories;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    TestEntityManager testEm;
 
     private User newUser(String email) {
         return User.create("João", new Email(email), "$2a$10$hash", Instant.now());
@@ -90,5 +94,23 @@ class UserPersistenceAdapterTest {
         var plan = jdbc.sql("explain select * from users where lower(email) = lower('joao@example.com')")
                 .query(String.class).list();
         assertThat(String.join("\n", plan)).containsAnyOf("ux_users_email", "Seq Scan"); // tiny table may still seq-scan
+    }
+
+    @Test
+    void findByIdMapsEveryField() {
+        var saved = users.save(newUser("joao@example.com"));
+        testEm.clear(); // força um SELECT real, em vez de ler da cache de primeiro nível
+
+        var found = users.findById(saved.id()).orElseThrow();
+
+        assertThat(found.name()).isEqualTo("João");
+        assertThat(found.email()).isEqualTo(new Email("joao@example.com"));
+        assertThat(found.passwordHash()).isEqualTo("$2a$10$hash");
+        assertThat(found.createdAt()).isEqualTo(saved.createdAt());
+    }
+
+    @Test
+    void findByIdIsEmptyForUnknownId() {
+        assertThat(users.findById(UserId.newId())).isEmpty();
     }
 }

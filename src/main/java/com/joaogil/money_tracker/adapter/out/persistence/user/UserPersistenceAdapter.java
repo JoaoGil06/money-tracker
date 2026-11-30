@@ -4,11 +4,14 @@ import com.joaogil.money_tracker.application.port.out.persistence.UserRepository
 import com.joaogil.money_tracker.domain.exception.ConflictException;
 import com.joaogil.money_tracker.domain.model.User;
 import com.joaogil.money_tracker.domain.vo.Email;
+import com.joaogil.money_tracker.domain.vo.UserId;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -48,10 +51,19 @@ public class UserPersistenceAdapter implements UserRepository {
 
     @Override
     public Optional<User> findByEmail(Email email) {
-        return em.createQuery("select u from UserJpaEntity u where lower(u.email) = lower(:email)", UserJpaEntity.class)
-                .setParameter("email", email.value())
-                .getResultList().stream() // at most one row: ux_users_email is unique
-                .findFirst()
-                .map(UserMapper::toDomain);
+        TypedQuery<UserJpaEntity> query = em.createQuery("select u from UserJpaEntity u where lower(u.email) = lower(:email)", UserJpaEntity.class);
+        query.setParameter("email", email.value());
+
+        List<UserJpaEntity> users = query.getResultList();
+        return users.stream().findFirst().map(UserMapper::toDomain);
+
+
+    }
+
+    @Override
+    public Optional<User> findById(UserId userId) {
+        UserJpaEntity userFromDB = em.find(UserJpaEntity.class, userId.value());
+
+        return Optional.ofNullable(userFromDB).map(UserMapper::toDomain);
     }
 }
