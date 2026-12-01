@@ -2,6 +2,7 @@ package com.joaogil.money_tracker.adapter.out.persistence.user;
 
 import com.joaogil.money_tracker.application.port.out.persistence.UserRepository;
 import com.joaogil.money_tracker.domain.exception.ConflictException;
+import com.joaogil.money_tracker.domain.exception.NotFoundException;
 import com.joaogil.money_tracker.domain.model.User;
 import com.joaogil.money_tracker.domain.vo.Email;
 import com.joaogil.money_tracker.domain.vo.UserId;
@@ -65,5 +66,36 @@ public class UserPersistenceAdapter implements UserRepository {
         UserJpaEntity userFromDB = em.find(UserJpaEntity.class, userId.value());
 
         return Optional.ofNullable(userFromDB).map(UserMapper::toDomain);
+    }
+
+    @Override
+    public User update(User user) {
+        var userEntity = em.find(UserJpaEntity.class, user.id().value());
+
+        // Se não encontrar o User na Base de Dados, manda exception
+        if(userEntity == null) {
+            throw new NotFoundException("user");
+        }
+
+        // A entidade está managed: alterá-la faz com que o Hibernate gere o UPDATE (dirty checking).
+        // Também garante que o toDomain() no fim devolve os valores novos.
+        userEntity.updateProfile(user.name(), user.email().value());
+
+        try {
+            // Força o UPDATE a ser executado já, em vez de no commit da transação.
+            // Assim, se o índice único do email for violado (ex.: outro pedido registou o mesmo email)
+            // a exceção rebenta aqui dentro do try e é convertida em ConflictException (409),
+            // em vez de rebentar no commit, fora deste método, e acabar num 500.
+            // Nota: o flush não faz commit; só envia o SQL dentro da transação atual.
+            em.flush();
+        } catch(ConstraintViolationException e) {
+            // Se apanhar a Race Condition de haver um e-mail já registado previamente, é aqui que é tratada
+            if(UNIQUE_EMAIL_INDEX.equalsIgnoreCase(e.getConstraintName())) {
+                throw new ConflictException("email already registered");
+            }
+            throw e;
+        }
+
+        return UserMapper.toDomain(userEntity);
     }
 }

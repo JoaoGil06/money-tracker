@@ -47,6 +47,13 @@ public class User {
         return trimmed;
     }
 
+    public User updateProfile(String name, Email email) {
+        Objects.requireNonNull(email, "email");
+        String validatedName = validName(name);
+
+        return new User(id, validatedName, email, passwordHash, createdAt);
+    }
+
     public UserId id() {
         return id;
     }

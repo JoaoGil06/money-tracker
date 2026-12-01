@@ -3,6 +3,7 @@ package com.joaogil.money_tracker.adapter.out.persistence.user;
 import com.joaogil.money_tracker.TestcontainersConfiguration;
 import com.joaogil.money_tracker.adapter.out.persistence.category.CategoryPersistenceAdapter;
 import com.joaogil.money_tracker.domain.exception.ConflictException;
+import com.joaogil.money_tracker.domain.exception.NotFoundException;
 import com.joaogil.money_tracker.domain.model.Category;
 import com.joaogil.money_tracker.domain.model.User;
 import com.joaogil.money_tracker.domain.vo.Email;
@@ -112,5 +113,35 @@ class UserPersistenceAdapterTest {
     @Test
     void findByIdIsEmptyForUnknownId() {
         assertThat(users.findById(UserId.newId())).isEmpty();
+    }
+
+    @Test
+    void updatePersistsNewNameAndEmailAndKeepsTheRest() {
+        var saved = users.save(newUser("joao@example.com"));
+
+        users.update(saved.updateProfile("João Gil", new Email("joao.gil@example.com")));
+        testEm.clear(); // force a real SELECT
+
+        var found = users.findById(saved.id()).orElseThrow();
+        assertThat(found.name()).isEqualTo("João Gil");
+        assertThat(found.email()).isEqualTo(new Email("joao.gil@example.com"));
+        assertThat(found.passwordHash()).isEqualTo("$2a$10$hash");
+        assertThat(found.createdAt()).isEqualTo(saved.createdAt());
+    }
+
+    @Test
+    void R11_updateToAnotherUsersEmailIsRejectedByTheDatabase() {
+        users.save(newUser("rita@example.com"));
+        var joao = users.save(newUser("joao@example.com"));
+
+        // no service pre-check here: proves the unique index + translation handle the race
+        assertThatThrownBy(() -> users.update(joao.updateProfile("João", new Email("rita@example.com"))))
+                .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void updateOfUnknownUserThrowsNotFound() {
+        var ghost = newUser("ghost@example.com");   // never saved
+        assertThatThrownBy(() -> users.update(ghost)).isInstanceOf(NotFoundException.class);
     }
 }

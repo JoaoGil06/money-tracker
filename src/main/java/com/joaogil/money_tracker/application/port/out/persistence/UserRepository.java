@@ -13,4 +13,9 @@ public interface UserRepository {
     User save(User user);
     Optional<User> findByEmail(Email email);
     Optional<User> findById(UserId id);
+    /**
+     * @throws com.joaogil.money_tracker.domain.exception.ConflictException if the email is taken (DB race)
+     * @throws com.joaogil.money_tracker.domain.exception.NotFoundException if the user no longer exists
+     */
+    User update(User user);
 }

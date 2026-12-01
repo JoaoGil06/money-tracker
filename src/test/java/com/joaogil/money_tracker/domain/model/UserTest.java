@@ -43,4 +43,40 @@ class UserTest {
         var b = User.create("A", new Email("a@b.pt"), "h", NOW);
         assertThat(a).isNotEqualTo(b);
     }
+
+    @Test
+    void updateProfileChangesNameAndEmailButKeepsIdentity() {
+        var user = User.create("João", new Email("joao@example.com"), "hash", NOW);
+
+        var updated = user.updateProfile("  João Gil  ", new Email("JOAO.GIL@Example.com"));
+
+        assertThat(updated.id()).isEqualTo(user.id());
+        assertThat(updated).isEqualTo(user);                       // same entity (equality by id)
+        assertThat(updated.name()).isEqualTo("João Gil");
+        assertThat(updated.email()).isEqualTo(new Email("joao.gil@example.com"));
+        assertThat(updated.passwordHash()).isEqualTo("hash");
+        assertThat(updated.createdAt()).isEqualTo(user.createdAt());
+    }
+
+    @Test
+    void updateProfileDoesNotMutateTheOriginal() {
+        var user = User.create("João", new Email("joao@example.com"), "hash", NOW);
+        user.updateProfile("Outro", new Email("outro@example.com"));
+        assertThat(user.name()).isEqualTo("João");
+        assertThat(user.email()).isEqualTo(new Email("joao@example.com"));
+    }
+
+    @Test
+    void updateProfileRejectsBlankName() {
+        var user = User.create("João", new Email("joao@example.com"), "hash", NOW);
+        assertThatThrownBy(() -> user.updateProfile("  ", new Email("joao@example.com")))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void updateProfileRejectsNameLongerThan100() {
+        var user = User.create("João", new Email("joao@example.com"), "hash", NOW);
+        assertThatThrownBy(() -> user.updateProfile("x".repeat(101), new Email("joao@example.com")))
+                .isInstanceOf(ValidationException.class);
+    }
 }

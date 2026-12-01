@@ -53,4 +53,9 @@ public class UserJpaEntity {
         return createdAt;
     }
 
+    void updateProfile(String name, String email) {
+        this.name = name;
+        this.email = email;
+    }
+
 }
